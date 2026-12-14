@@ -162,7 +162,7 @@ app.UseAuthentication();   // order matters: authenticate...
 app.UseAuthorization();    // ...then authorize.
 
 // Public. Health, and the report form under /api/public (PublicReportsApi).
-app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }));
+app.MapGet("/api/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 
 // Any authenticated staff member. Proves the token chain works.
 app.MapGet("/api/me", (ClaimsPrincipal user) => Results.Ok(new
