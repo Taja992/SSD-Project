@@ -133,6 +133,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddValidation();
 builder.Services.AddVmsPersistence(builder.Configuration);
 builder.Services.AddVmsApplication();
+builder.Services.AddVmsRateLimiting();
 
 var app = builder.Build();
 
@@ -156,12 +157,12 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors("spa");
+app.UseRateLimiter();
 app.UseAuthentication();   // order matters: authenticate...
 app.UseAuthorization();    // ...then authorize.
 
-// Public — the only anonymous endpoint for now.
-app.MapGet("/api/health", () => Results.Ok(new { status = "ok" }))
-   .AllowAnonymous();
+// Public. Health, and the report form under /api/public (PublicReportsApi).
+app.MapGet("/api/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();
 
 // Any authenticated staff member. Proves the token chain works.
 app.MapGet("/api/me", (ClaimsPrincipal user) => Results.Ok(new
@@ -174,7 +175,9 @@ app.MapGet("/api/me", (ClaimsPrincipal user) => Results.Ok(new
 app.MapGet("/api/admin/ping", () => Results.Ok(new { pong = true }))
    .RequireAuthorization("PmOnly");
 
+
 app.MapFindingsApi();
+app.MapPublicReportsApi();
 
 
 app.Run();
