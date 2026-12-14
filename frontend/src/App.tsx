@@ -1,14 +1,23 @@
 import { useAuth } from "react-oidc-context";
-import { Navigate, NavLink, Route, Routes } from "react-router";
+import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router";
 import { APP_ROLES, useSession } from "./session";
 import FindingDetail from "./pages/FindingDetail";
 import FindingsList from "./pages/FindingsList";
 import NewFinding from "./pages/NewFinding";
 import Probes from "./pages/Probes";
+import ReportVulnerability from "./pages/ReportVulnerability";
 import "./App.css";
 
 export default function App() {
   const auth = useAuth();
+  const { pathname } = useLocation();
+
+  // The ONE page that needs no sign-in (AUTH-03). Checked first, so a stranger
+  // never waits for - or sees - the sign-in flow. It calls only the anonymous
+  // endpoint; nothing behind the gate below is reachable from here.
+  if (pathname === "/report") {
+    return <ReportVulnerability />;
+  }
 
   if (auth.isLoading) {
     return <div className="state">authenticating…</div>;
@@ -22,8 +31,7 @@ export default function App() {
     );
   }
 
-  // Every page needs a signed-in user. The public report form (Step 9) will be
-  // the one exception, routed BEFORE this check.
+  // Every other page needs a signed-in user.
   if (!auth.isAuthenticated) {
     return (
       <div className="gate">
@@ -37,6 +45,9 @@ export default function App() {
             This application never sees your password.
             <br />
             Authentication is delegated to Keycloak.
+          </div>
+          <div className="gate-foot">
+            Not on staff? <Link to="/report">Report a vulnerability</Link>
           </div>
         </div>
       </div>

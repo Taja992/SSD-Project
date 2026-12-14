@@ -78,7 +78,9 @@ export default function FindingDetail() {
         <dt>Due</dt>
         <dd>{formatDate(f.dueDate)}</dd>
         <dt>Source</dt>
-        <dd>{f.source}</dd>
+        {/* T-ER-01: anyone can type any email into the public form, so an
+            external report proves nothing about who sent it. */}
+        <dd>{f.source === "External" ? "External — unverified reporter" : f.source}</dd>
         <dt>Created</dt>
         <dd>{formatDate(f.createdAt)}</dd>
         <dt>Updated</dt>

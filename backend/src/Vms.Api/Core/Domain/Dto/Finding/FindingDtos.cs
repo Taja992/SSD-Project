@@ -11,10 +11,11 @@ namespace Vms.Api.Core.Domain.Dto.Finding;
 /// oversized payloads away from the service layer (T-ER-06).
 /// </summary>
 public record CreateFindingDto(
-    [property: Required, MaxLength(200)] string Title,
-    [property: Required, MaxLength(10_000)] string Description,
-    [property: Required, MaxLength(200)] string AffectedAsset,
+    [property: Required, MaxLength(200), NoBidiControls] string Title,
+    [property: Required, MaxLength(10_000), NoBidiControls] string Description,
+    [property: Required, MaxLength(200), NoBidiControls] string AffectedAsset,
     [property: EnumDataType(typeof(Severity))] Severity Severity);
+    
 
 /// <summary>
 /// What ANY authorised editor may change. Deliberately has no Severity,
@@ -22,9 +23,9 @@ public record CreateFindingDto(
 /// endpoint at all, whatever they put in the JSON.
 /// </summary>
 public record UpdateFindingDto(
-    [property: Required, MaxLength(200)] string Title,
-    [property: Required, MaxLength(10_000)] string Description,
-    [property: Required, MaxLength(200)] string AffectedAsset,
+    [property: Required, MaxLength(200), NoBidiControls] string Title,
+    [property: Required, MaxLength(10_000), NoBidiControls] string Description,
+    [property: Required, MaxLength(200), NoBidiControls] string AffectedAsset,
     [property: EnumDataType(typeof(FindingStatus))] FindingStatus Status);
 
 /// <summary>Analyst/PM only — the triage fields (FIND-04).</summary>
