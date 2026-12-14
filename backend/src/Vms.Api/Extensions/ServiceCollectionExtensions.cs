@@ -33,6 +33,9 @@ public static class ServiceCollectionExtensions
         services.AddDbContext<VmsDbContext>(o =>
             o.UseNpgsql(config.GetConnectionString("Default")));
         services.AddScoped<IFindingRepository, FindingRepository>();
+        services.AddScoped<IFindingService, FindingService>();
+        services.AddScoped<IPublicReportService, PublicReportService>();
+
         return services;
     }
 
