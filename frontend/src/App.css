@@ -525,3 +525,18 @@ textarea { resize: vertical; }
 .banner[data-tone="info"]   { background: var(--info-bg);   border-color: var(--info); }
 
 .probes-page { max-width: 760px; }
+
+/* --- Public report form (Step 9) ---------------------------------- */
+
+.public { max-width: 640px; margin: 0 auto; padding: 48px 24px; }
+.gate-foot a { color: var(--info); }
+
+/* Honeypot: moved off-screen rather than display:none - some bots skip
+   fields that are display:none, but fill in anything that is in the layout. */
+.hp {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}

@@ -55,6 +55,9 @@ The rules in the table above are the target. Try to break them:
   (e.g. `<img src=x onerror=alert(1)>`)
 - Find a reporter's email address anywhere in the app or its responses
 - Get into the app without a valid login
+- Signed out, open <http://localhost:5173/report> — the one form that needs no
+  login. Try to set a finding's severity or status through it, flood it, or
+  get your report back out
 
 Tip: the browser's **DevTools → Network** tab shows every request the app
 sends. You can copy one, change it, and send it again — the buttons in the
