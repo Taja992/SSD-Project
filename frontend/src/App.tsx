@@ -1,6 +1,7 @@
 import { useAuth } from "react-oidc-context";
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router";
 import { APP_ROLES, useSession } from "./session";
+import Dashboard from "./pages/Dashboard";
 import FindingDetail from "./pages/FindingDetail";
 import FindingsList from "./pages/FindingsList";
 import NewFinding from "./pages/NewFinding";
@@ -68,6 +69,7 @@ function Layout() {
           vms<span>/</span>tracker
         </span>
         <nav className="nav">
+          <NavLink to="/dashboard">Dashboard</NavLink>
           <NavLink to="/findings" end>
             Findings
           </NavLink>
@@ -90,7 +92,8 @@ function Layout() {
 
       <main>
         <Routes>
-          <Route path="/" element={<Navigate to="/findings" replace />} />
+          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/findings" element={<FindingsList />} />
           <Route path="/findings/new" element={<NewFinding />} />
           <Route path="/findings/:id" element={<FindingDetail />} />

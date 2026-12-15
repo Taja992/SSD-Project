@@ -540,3 +540,60 @@ textarea { resize: vertical; }
   height: 1px;
   overflow: hidden;
 }
+
+/* --- Dashboard (Step 10) ------------------------------------------ */
+
+.dashboard { max-width: 860px; }
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 16px 0 28px;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  background: var(--bg-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.tile-label { font: 12px/1 var(--mono); color: var(--text-muted); }
+.tile-value { font: 600 28px/1.1 var(--mono); color: var(--text-strong); }
+.tile-note { font-size: 12px; color: var(--text-muted); }
+.tile[data-tone="danger"] { border-color: var(--danger); }
+.tile[data-tone="danger"] .tile-value { color: var(--danger); }
+
+/* One-series horizontal bars: one colour, a value at the end of every bar,
+   the number always in text - the bar is never the only way to read it. */
+.bars { display: flex; flex-direction: column; gap: 4px; margin-bottom: 28px; }
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 150px 1fr 140px;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px;
+  border-radius: var(--radius);
+  color: inherit;
+  text-decoration: none;
+}
+
+.bar-row:hover { background: var(--bg-raised); }
+
+.bar-track { height: 10px; }
+
+.bar {
+  display: block;
+  height: 100%;
+  min-width: 2px;              /* a zero still shows as a sliver, not nothing */
+  background: var(--info);
+  border-radius: 0 4px 4px 0;  /* square at the baseline, round at the data end */
+}
+
+.bar-row[data-closed="true"] .bar { background: var(--text-muted); }
+.bar-value { font: 13px/1 var(--mono); color: var(--text); }

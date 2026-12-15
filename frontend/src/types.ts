@@ -71,3 +71,14 @@ export const toDateInput = (iso: string | null) => {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 };
+
+/** Mirrors DashboardDto (FR-RPT-01/04). Counts only - no finding content. */
+export type Dashboard = {
+  open: number;
+  overdue: number;
+  openWithoutDueDate: number;
+  slaCompliancePercent: number | null;
+  bySeverity: { severity: Severity; open: number; overdue: number }[];
+  byStatus: { status: FindingStatus; isOpen: boolean; count: number }[];
+  generatedAt: string;
+};
