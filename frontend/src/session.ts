@@ -17,7 +17,11 @@ export function useSession() {
     roles,
     isAnalystOrPm: roles.includes("Analyst") || roles.includes("PM"),
     isDeveloper: roles.includes("Developer"),
-    signOut: () => void auth.removeUser(),
+    // Pen-test finding 1 (T-API-14, T-SPA-03): removeUser() only forgot the
+    // user in this tab - Keycloak's own session stayed alive, so "Sign in"
+    // logged straight back in with no password. signoutRedirect() sends the
+    // browser to Keycloak's logout endpoint, which ends that session too.
+    signOut: () => void auth.signoutRedirect(),
   };
 }
 

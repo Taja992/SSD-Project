@@ -43,18 +43,41 @@ public static class RateLimitingExtensions
 
         return PartitionedRateLimiter.CreateChained(perIp, total);
     }
+    /// <summary>
+    /// Pen-test finding 6 (T-API-10): every staff endpoint, per signed-in user.
+    /// Generous on purpose - a person clicking around never gets near it; a
+    /// script looping on the API does. Keyed by username, not IP: staff behind
+    /// one office NAT share an IP, and a stolen token must not get a fresh
+    /// allowance by changing network.
+    /// Anonymous requests to staff endpoints are not counted here: they stop
+    /// at a cheap 401 in UseAuthorization.
+    /// </summary>
+    public static PartitionedRateLimiter<HttpContext> CreateStaffLimiter(
+        int perUserLimit, TimeSpan perUserWindow) =>
+        PartitionedRateLimiter.Create<HttpContext, string>(http =>
+            !IsPublic(http) && http.User.Identity is { IsAuthenticated: true, Name: { } name }
+                ? RateLimitPartition.GetFixedWindowLimiter(
+                    "user:" + name,
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = perUserLimit, Window = perUserWindow, QueueLimit = 0,
+                    })
+                : RateLimitPartition.GetNoLimiter("not-staff"));
+
 
     public static IServiceCollection AddVmsRateLimiting(this IServiceCollection services)
     {
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-
-            // 5 reports per IP per 15 minutes is plenty for a person. 100 per
-            // hour in total caps how fast the table can be filled at all.
-            options.GlobalLimiter = CreatePublicLimiter(
-                perIpLimit: 5, perIpWindow: TimeSpan.FromMinutes(15),
-                totalLimit: 100, totalWindow: TimeSpan.FromHours(1));
+            
+            // 300 a minute per staff member: five a second, sustained.
+            options.GlobalLimiter = PartitionedRateLimiter.CreateChained(
+                CreatePublicLimiter(
+                    perIpLimit: 5, perIpWindow: TimeSpan.FromMinutes(15),
+                    totalLimit: 100, totalWindow: TimeSpan.FromHours(1)),
+                CreateStaffLimiter(
+                    perUserLimit: 300, perUserWindow: TimeSpan.FromMinutes(1)));
         });
         return services;
     }
