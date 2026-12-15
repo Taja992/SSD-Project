@@ -137,17 +137,19 @@ builder.Services.AddVmsRateLimiting();
 
 var app = builder.Build();
 
-// Security headers on EVERY response, including 401s and errors. Found by the
-// DAST scan (ZAP 10021, 90004).
 //   nosniff     - the browser must trust our Content-Type, never guess it.
 //   same-origin - other sites cannot embed our responses with <img>/<script>.
 //                 CORS fetches from the SPA are unaffected.
+//   CSP         - pen-test finding 5. The API only ever returns JSON, so a
+//                 response may load nothing and be framed by no one.
 app.Use(async (context, next) =>
 {
     context.Response.Headers.XContentTypeOptions = "nosniff";
     context.Response.Headers["Cross-Origin-Resource-Policy"] = "same-origin";
+    context.Response.Headers.ContentSecurityPolicy = "default-src 'none'; frame-ancestors 'none'";
     await next();
 });
+
 
 
 if (app.Environment.IsDevelopment())
@@ -157,9 +159,9 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 app.UseCors("spa");
+app.UseAuthentication();
 app.UseRateLimiter();
-app.UseAuthentication();   // order matters: authenticate...
-app.UseAuthorization();    // ...then authorize.
+app.UseAuthorization();  
 
 // Public. Health, and the report form under /api/public (PublicReportsApi).
 app.MapGet("/api/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous();

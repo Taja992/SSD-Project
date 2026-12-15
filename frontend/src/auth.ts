@@ -1,5 +1,6 @@
 import type { AuthProviderProps } from "react-oidc-context";
-import { WebStorageStateStore } from "oidc-client-ts";
+import { InMemoryWebStorage, WebStorageStateStore } from "oidc-client-ts";
+
 
 // Fail loudly at startup rather than producing a broken login later.
 function required(name: string): string {
@@ -18,10 +19,17 @@ export const oidcConfig: AuthProviderProps = {
   response_type: "code",              // Authorization Code flow
   scope: "openid profile email",
 
-  // T-SPA-01: the ACCESS TOKEN stays in memory only. This store holds just the
-  // transient login state (PKCE verifier, nonce) which is useless after login.
+  // This store holds just the transient login state (PKCE verifier, nonce),
+  // which is useless after login.
   stateStore: new WebStorageStateStore({ store: window.sessionStorage }),
-  userStore: undefined,
+
+  // T-SPA-01, pen-test finding 7: the tokens live in memory only. Leaving
+  // userStore undefined did NOT do that - oidc-client-ts then falls back to
+  // sessionStorage, where any script on the page can read the refresh token.
+  // In memory, a reload forgets the user; "Sign in" gets new tokens from the
+  // still-open Keycloak session without asking for the password again.
+  userStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }),
+
 
   // Clean ?code= and ?state= out of the URL after login so tokens and codes
   // never sit in browser history or get copy-pasted into a bug report.

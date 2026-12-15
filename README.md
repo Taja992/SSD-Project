@@ -58,6 +58,9 @@ The rules in the table above are the target. Try to break them:
 - Signed out, open <http://localhost:5173/report> — the one form that needs no
   login. Try to set a finding's severity or status through it, flood it, or
   get your report back out
+- Open the dashboard (the first page after login) as each role. It should
+  show counts only — try to get a title, description or email out of
+  `/api/dashboard`, or reach it without a login
 
 Tip: the browser's **DevTools → Network** tab shows every request the app
 sends. You can copy one, change it, and send it again — the buttons in the
