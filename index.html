@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VMS Threat Model</title>
+<style>
+  :root {
+    --ink: #1f2328;
+    --muted: #59636e;
+    --line: #333;
+    --grid: #eef1f4;
+    --red: #d32f2f;
+    --ok: #2e7d32;   --ok-bg: #e8f5e9;
+    --part: #b26a00; --part-bg: #fff4e0;
+    --open: #c62828; --open-bg: #fdecea;
+    --todo: #8a8f98;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 24px 16px 48px;
+    background: #fff;
+    color: var(--ink);
+    font: 14px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  main { max-width: 1240px; margin: 0 auto; }
+  header h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: var(--muted); }
+
+  .canvas {
+    margin: 20px 0 8px;
+    border: 1px solid #d0d7de;
+    border-radius: 6px;
+    overflow-x: auto;
+    background-color: #fff;
+    background-image:
+      linear-gradient(var(--grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    background-size: 20px 20px;
+  }
+  .canvas svg { display: block; min-width: 1000px; width: 100%; height: auto; }
+
+  svg text { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; fill: var(--ink); }
+  .lbl { font-size: 12px; paint-order: stroke; stroke: #fff; stroke-width: 4px; stroke-linejoin: round; }
+  .name { font-size: 14px; font-weight: 600; }
+  .sub { font-size: 11px; fill: var(--muted); }
+  .tb { font-size: 12px; font-weight: 700; fill: var(--red); paint-order: stroke; stroke: #fff; stroke-width: 4px; }
+  .todo-t { fill: var(--todo); }
+  .flow { fill: none; stroke: var(--line); stroke-width: 1.4; }
+  .flow.todo { stroke: var(--todo); stroke-dasharray: 5 4; }
+  .boundary { fill: none; stroke: var(--red); stroke-width: 2.2; stroke-dasharray: 7 6; }
+  .proc { fill: #fff; stroke: var(--line); stroke-width: 1.6; }
+  .proc.todo { stroke: var(--todo); stroke-dasharray: 5 4; }
+  .store { stroke: var(--line); stroke-width: 1.6; }
+  .store.todo { stroke: var(--todo); stroke-dasharray: 5 4; }
+  .badge rect { stroke-width: 1.4; }
+  .badge text { font-size: 11px; font-weight: 700; }
+  .badge.ok rect { fill: var(--ok-bg); stroke: var(--ok); }
+  .badge.ok text { fill: var(--ok); }
+  .badge.part rect { fill: var(--part-bg); stroke: var(--part); }
+  .badge.part text { fill: var(--part); }
+  .badge.open rect { fill: var(--open-bg); stroke: var(--open); }
+  .badge.open text { fill: var(--open); }
+  a.badge:hover rect, a.badge:focus rect { stroke-width: 2.6; }
+
+  .legend {
+    display: flex; flex-wrap: wrap; gap: 8px 20px;
+    margin: 0 0 28px; color: var(--muted); font-size: 13px;
+  }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend svg { flex: none; }
+
+  .tables {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr));
+    gap: 28px;
+    align-items: start;
+  }
+  .tbl { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  caption {
+    padding: 8px; font-weight: 700; font-size: 14px;
+    border: 1px solid var(--bd); border-bottom: 0; background: var(--hd);
+  }
+  th, td { border: 1px solid var(--bd); padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: var(--hd); font-weight: 700; }
+  td:first-child { font-weight: 700; white-space: nowrap; }
+  td.c { text-align: center; white-space: nowrap; }
+  code { font: 12px ui-monospace, SFMono-Regular, Consolas, monospace; }
+  .assets  { --hd: #fff2cc; --bd: #d6b656; }
+  .actors  { --hd: #f8cecc; --bd: #b85450; }
+  .controls{ --hd: #d5e8d4; --bd: #82b366; }
+  .vulns   { --hd: #dae8fc; --bd: #6c8ebf; }
+  tr:target td { background: #fff8c5; }
+
+  .st { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .st.ok { color: var(--ok); background: var(--ok-bg); }
+  .st.part { color: var(--part); background: var(--part-bg); }
+  .st.open { color: var(--open); background: var(--open-bg); }
+  .st.todo { color: #555; background: #eceff1; }
+  .nb { color: var(--muted); font-style: italic; }
+
+  footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <h1>VMS — Threat Model</h1>
+  <p>Vulnerability Management System · v1.5, 15 December 2026 · drawn from the code on <code>main</code> at <code>66c9a1d</code>, after the external pen-test fixes (PR #57).
+     Full analysis: <code>01-threat-model.md</code> (threat IDs like <code>T-API-03</code> refer to it).</p>
+</header>
+
+<div class="canvas">
+<svg viewBox="0 0 1200 720" role="img" aria-labelledby="dfd-title">
+  <title id="dfd-title">Data flow diagram of the VMS with trust boundaries, numbered flows and vulnerability markers</title>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#333"/>
+    </marker>
+    <marker id="arr-todo" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#8a8f98"/>
+    </marker>
+    <symbol id="actor" viewBox="-20 -12 40 76" width="40" height="76" overflow="visible">
+      <circle cx="0" cy="0" r="10" fill="#fff" stroke="#333" stroke-width="1.6"/>
+      <path d="M0,10 V40 M-18,20 H18 M0,40 L-15,62 M0,40 L15,62" stroke="#333" stroke-width="1.6" fill="none"/>
+    </symbol>
+  </defs>
+
+  <!-- ============ Actors ============ -->
+  <rect x="30" y="95" width="120" height="165" fill="#dae8fc" opacity=".8"/>
+  <use href="#actor" x="70" y="118"/>
+  <text class="name" x="90" y="222" text-anchor="middle">Staff</text>
+  <text class="sub" x="90" y="238" text-anchor="middle">Analyst · Developer</text>
+  <text class="sub" x="90" y="252" text-anchor="middle">PM · Auditor</text>
+
+  <rect x="30" y="400" width="120" height="165" fill="#f8cecc" opacity=".8"/>
+  <use href="#actor" x="70" y="423"/>
+  <text class="name" x="90" y="527" text-anchor="middle">Anonymous</text>
+  <text class="sub" x="90" y="543" text-anchor="middle">internet · reporter</text>
+  <text class="sub" x="90" y="557" text-anchor="middle">assume hostile</text>
+
+  <!-- ============ Trust boundaries ============ -->
+  <path class="boundary" d="M200,40 C185,200 215,420 195,690"/>
+  <text class="tb" x="207" y="58">TB1 / TB3</text>
+  <text class="tb" x="207" y="73" style="font-weight:400">internet → system</text>
+
+  <path class="boundary" d="M485,40 C470,140 500,260 480,370"/>
+  <text class="tb" x="476" y="58" text-anchor="end">TB2</text>
+  <text class="tb" x="476" y="73" text-anchor="end" style="font-weight:400">all input untrusted</text>
+
+  <path class="boundary" d="M815,40 C800,200 830,400 810,560"/>
+  <text class="tb" x="822" y="58">TB5</text>
+  <text class="tb" x="822" y="73" style="font-weight:400">database</text>
+
+  <rect class="boundary" x="560" y="380" width="160" height="150" rx="14"/>
+  <text class="tb" x="568" y="398">TB4 identity</text>
+
+  <rect class="boundary" x="840" y="595" width="250" height="90" rx="14"/>
+  <text class="tb" x="848" y="613">TB8 supply chain</text>
+
+  <!-- ============ Processes ============ -->
+  <circle class="proc" cx="330" cy="190" r="58"/>
+  <text class="name" x="330" y="186" text-anchor="middle">Web app</text>
+  <text class="sub" x="330" y="203" text-anchor="middle">React · nginx</text>
+
+  <circle class="proc" cx="640" cy="190" r="64"/>
+  <circle class="proc" cx="640" cy="190" r="57"/>
+  <text class="name" x="640" y="180" text-anchor="middle">.NET API</text>
+  <text class="sub" x="640" y="197" text-anchor="middle">authn · authz</text>
+  <text class="sub" x="640" y="211" text-anchor="middle">validation</text>
+
+  <circle class="proc" cx="640" cy="460" r="56"/>
+  <text class="name" x="640" y="456" text-anchor="middle">Keycloak</text>
+  <text class="sub" x="640" y="473" text-anchor="middle">OIDC login</text>
+
+  <circle class="proc" cx="330" cy="555" r="50"/>
+  <text class="name" x="330" y="551" text-anchor="middle">Public form</text>
+  <text class="sub" x="330" y="568" text-anchor="middle">/report · no login</text>
+
+  <rect class="proc" x="870" y="625" width="190" height="48" rx="4"/>
+  <text class="name" x="965" y="645" text-anchor="middle">CI/CD pipeline</text>
+  <text class="sub" x="965" y="662" text-anchor="middle">GitHub Actions → ghcr.io</text>
+
+  <!-- ============ Data stores ============ -->
+  <path class="store" d="M900,160 H1110 M900,212 H1110"/>
+  <text class="name" x="910" y="183">Findings · PostgreSQL</text>
+  <text class="sub" x="910" y="201">description + email AES-256-GCM</text>
+
+  <path class="store todo" d="M900,300 H1110 M900,345 H1110"/>
+  <text class="name todo-t" x="910" y="321">Audit log</text>
+  <text class="sub" x="910" y="337">every change · not built</text>
+
+  <path class="store" d="M900,440 H1110 M900,488 H1110"/>
+  <text class="name" x="910" y="461">Users · roles · sessions</text>
+  <text class="sub" x="910" y="478">Keycloak tables</text>
+
+  <!-- ============ Flows ============ -->
+  <!-- 1 -->
+  <path class="flow" marker-end="url(#arr)" d="M140,150 Q215,120 276,166"/>
+  <text class="lbl" x="160" y="120">1. Open app</text>
+  <!-- 2 -->
+  <path class="flow" marker-end="url(#arr)" d="M150,205 C260,330 430,420 582,452"/>
+  <text class="lbl" x="225" y="318">2. Log in — password</text>
+  <text class="lbl" x="225" y="333">goes to Keycloak only</text>
+  <!-- 3 -->
+  <path class="flow" marker-end="url(#arr)" d="M596,422 C520,340 420,300 362,240"/>
+  <text class="lbl" x="440" y="298">3. Signed token</text>
+  <text class="lbl" x="440" y="313">(RS256 · PKCE S256)</text>
+  <!-- 4 -->
+  <path class="flow" marker-end="url(#arr)" d="M386,170 Q480,135 574,168"/>
+  <text class="lbl" x="400" y="136">4. Request + Bearer token</text>
+  <!-- 8 -->
+  <path class="flow" marker-end="url(#arr)" d="M578,214 Q480,250 388,212"/>
+  <text class="lbl" x="398" y="262">8. JSON — never reporter email</text>
+  <!-- 5 -->
+  <path class="flow" marker-end="url(#arr)" marker-start="url(#arr)" d="M640,256 V402"/>
+  <text class="lbl" x="650" y="320">5. Public keys</text>
+  <text class="lbl" x="650" y="335">(JWKS)</text>
+  <!-- 6 -->
+  <path class="flow" marker-end="url(#arr)" d="M704,172 Q800,140 896,166"/>
+  <text class="lbl" x="712" y="136">6. Parameterised query</text>
+  <!-- 7 -->
+  <path class="flow" marker-end="url(#arr)" d="M896,208 Q800,240 704,212"/>
+  <text class="lbl" x="742" y="258">7. Rows (decrypted in API)</text>
+  <!-- Keycloak ↔ users -->
+  <path class="flow" marker-end="url(#arr)" marker-start="url(#arr)" d="M698,462 H896"/>
+  <text class="lbl" x="730" y="452">users, sessions</text>
+  <!-- audit (planned) -->
+  <path class="flow todo" marker-end="url(#arr-todo)" d="M700,222 Q790,300 896,320"/>
+  <!-- 9 public report (Step 9) -->
+  <path class="flow" marker-end="url(#arr)" d="M140,520 Q210,560 278,556"/>
+  <text class="lbl" x="212" y="626">9. Report a bug — no token,</text>
+  <text class="lbl" x="212" y="641">rate-limited, 64 KB max</text>
+  <path class="flow" marker-end="url(#arr)" d="M378,540 C470,500 520,330 600,250"/>
+  <!-- 10 probe -->
+  <path class="flow" marker-end="url(#arr)" d="M140,440 C220,380 260,300 292,236"/>
+  <text class="lbl" x="150" y="390">10. Probe with no</text>
+  <text class="lbl" x="150" y="405">login → 401</text>
+  <!-- 11 images -->
+  <path class="flow" marker-end="url(#arr)" d="M900,625 C860,560 860,330 700,236"/>
+  <text class="lbl" x="872" y="540">11. Images — only after</text>
+  <text class="lbl" x="872" y="555">SCA · SAST · DAST pass</text>
+
+  <!-- ============ Vulnerability markers (link to the table) ============ -->
+  <!-- Web app -->
+  <a class="badge part" href="#V06"><rect x="268" y="96" width="38" height="20" rx="10"/><text x="287" y="110" text-anchor="middle">V06</text></a>
+  <a class="badge ok"   href="#V07"><rect x="310" y="96" width="38" height="20" rx="10"/><text x="329" y="110" text-anchor="middle">V07</text></a>
+  <a class="badge ok"   href="#V08"><rect x="352" y="96" width="38" height="20" rx="10"/><text x="371" y="110" text-anchor="middle">V08</text></a>
+  <!-- API -->
+  <a class="badge ok"   href="#V01"><rect x="536" y="84" width="38" height="20" rx="10"/><text x="555" y="98" text-anchor="middle">V01</text></a>
+  <a class="badge ok"   href="#V02"><rect x="578" y="84" width="38" height="20" rx="10"/><text x="597" y="98" text-anchor="middle">V02</text></a>
+  <a class="badge ok"   href="#V03"><rect x="620" y="84" width="38" height="20" rx="10"/><text x="639" y="98" text-anchor="middle">V03</text></a>
+  <a class="badge ok"   href="#V04"><rect x="662" y="84" width="38" height="20" rx="10"/><text x="681" y="98" text-anchor="middle">V04</text></a>
+  <a class="badge ok"   href="#V05"><rect x="704" y="84" width="38" height="20" rx="10"/><text x="723" y="98" text-anchor="middle">V05</text></a>
+  <a class="badge ok"   href="#V12"><rect x="557" y="60" width="38" height="20" rx="10"/><text x="576" y="74" text-anchor="middle">V12</text></a>
+  <a class="badge part" href="#V14"><rect x="599" y="60" width="38" height="20" rx="10"/><text x="618" y="74" text-anchor="middle">V14</text></a>
+  <!-- Public form -->
+  <a class="badge part" href="#V17"><rect x="270" y="478" width="38" height="20" rx="10"/><text x="289" y="492" text-anchor="middle">V17</text></a>
+  <a class="badge ok"   href="#V18"><rect x="312" y="478" width="38" height="20" rx="10"/><text x="331" y="492" text-anchor="middle">V18</text></a>
+  <a class="badge ok"   href="#V19"><rect x="354" y="478" width="38" height="20" rx="10"/><text x="373" y="492" text-anchor="middle">V19</text></a>
+  <!-- Keycloak -->
+  <a class="badge part" href="#V09"><rect x="670" y="500" width="38" height="20" rx="10"/><text x="689" y="514" text-anchor="middle">V09</text></a>
+  <!-- Findings DB -->
+  <a class="badge ok" href="#V10"><rect x="935" y="128" width="38" height="20" rx="10"/><text x="954" y="142" text-anchor="middle">V10</text></a>
+  <a class="badge ok" href="#V11"><rect x="977" y="128" width="38" height="20" rx="10"/><text x="996" y="142" text-anchor="middle">V11</text></a>
+  <a class="badge ok" href="#V15"><rect x="1019" y="128" width="38" height="20" rx="10"/><text x="1038" y="142" text-anchor="middle">V15</text></a>
+  <a class="badge part" href="#V20"><rect x="1061" y="128" width="38" height="20" rx="10"/><text x="1080" y="142" text-anchor="middle">V20</text></a>
+  <!-- CI -->
+  <a class="badge ok" href="#V13"><rect x="1000" y="605" width="38" height="20" rx="10"/><text x="1019" y="619" text-anchor="middle">V13</text></a>
+  <a class="badge ok" href="#V16"><rect x="1042" y="605" width="38" height="20" rx="10"/><text x="1061" y="619" text-anchor="middle">V16</text></a>
+</svg>
+</div>
+
+<div class="legend" aria-label="Legend">
+  <span><svg width="22" height="22"><circle cx="11" cy="11" r="9" fill="#fff" stroke="#333" stroke-width="1.5"/></svg>Process</span>
+  <span><svg width="30" height="16"><path d="M1,3 H29 M1,13 H29" stroke="#333" stroke-width="1.5"/></svg>Data store</span>
+  <span><svg width="22" height="22"><circle cx="11" cy="11" r="9" fill="#fff" stroke="#8a8f98" stroke-width="1.5" stroke-dasharray="4 3"/></svg>Planned, not built</span>
+  <span><svg width="34" height="10"><path d="M1,5 H33" stroke="#d32f2f" stroke-width="2" stroke-dasharray="6 5"/></svg>Trust boundary</span>
+  <span><span class="st ok">V01</span>Mitigated</span>
+  <span><span class="st part">V06</span>Partly mitigated</span>
+  <span><span class="st open">V03</span>Open — click a marker to jump to it</span>
+</div>
+
+<div class="tables">
+
+  <div class="tbl assets">
+    <table>
+      <caption>Assets</caption>
+      <thead><tr><th>ID</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td>A01</td><td>Finding details — our own unpatched bugs, a ready-made attack plan</td></tr>
+        <tr><td>A02</td><td>Reporter email addresses (personal data)</td></tr>
+        <tr><td>A03</td><td>Login tokens and sessions</td></tr>
+        <tr><td>A04</td><td>Role assignments (who is PM, Auditor…)</td></tr>
+        <tr><td>A05</td><td>Signing and encryption keys</td></tr>
+        <tr><td>A06</td><td>Build pipeline and dependencies</td></tr>
+        <tr><td>A07</td><td>System availability (SLA tracking)</td></tr>
+        <tr><td>A08</td><td>Audit trail <span class="nb">— the app's own is not built yet; Keycloak records logins and admin changes (Step 11)</span></td></tr>
+        <tr><td>A09</td><td>Attachments <span class="nb">— not built yet</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tbl actors">
+    <table>
+      <caption>Threat Actors</caption>
+      <thead><tr><th>ID</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td>TA01</td><td>Anonymous internet attacker — no account, probes from outside</td></tr>
+        <tr><td>TA02</td><td>Hostile external reporter — sends malicious content through the public form</td></tr>
+        <tr><td>TA03</td><td>Compromised Developer account — lowest privilege, the realistic starting point</td></tr>
+        <tr><td>TA04</td><td>Stolen Auditor account — read-only, but sees everything</td></tr>
+        <tr><td>TA05</td><td>Malicious insider with valid credentials</td></tr>
+        <tr><td>TA06</td><td>Supply-chain attacker — poisons a package, image or CI step</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tbl controls">
+    <table>
+      <caption>Security Controls</caption>
+      <thead><tr><th>ID</th><th>Description</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr><td>C01</td><td><b>V01</b> Per-record check: only the assigned Developer, an Analyst or a PM may edit (<code>IsEditableBy</code>, unit-tested)</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C02</td><td><b>V02</b> Narrow update DTO — no severity, assignee or due-date fields to bind</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C03</td><td><b>V05</b> JWT validation: signature, issuer, audience, expiry; algorithm pinned to RS256</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C04</td><td><b>V05</b> Roles read only from the validated token; deny-by-default fallback policy</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C05</td><td><b>V06</b> React escapes all text; no <code>dangerouslySetInnerHTML</code></td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C06</td><td><b>V07</b> Tokens live only 5 minutes, so a stolen one expires fast (login uses Authorization Code + PKCE S256)</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C07</td><td><b>V10</b> AES-256-GCM on description and reporter email; key never in git</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C08</td><td><b>V11</b> EF Core parameterised queries only; <code>%</code> <code>_</code> escaped in search</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C09</td><td><b>V12</b> Response DTO has no reporter email</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C10</td><td><b>V13</b> Trivy (SCA), CodeQL (SAST), ZAP (DAST) gates; lock files; Actions and images pinned by hash; branch protection</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C11</td><td><b>V14</b> Max length on every field; page size clamped to 1–100</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C12</td><td><b>V15</b> Database port not published</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C13</td><td><b>V16</b> Secret scanning + push protection; leaked signing key rotated</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C14</td><td><b>V03</b> Status rules: Developers cannot set <code>AcceptedRisk</code> (<code>CanMoveTo</code>, PR #44)</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C15</td><td><b>V04</b> <code>Editors</code> policy on edit, without Auditor (PR #44). Triage still accepts any assignee</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C16</td><td><b>V06, V07</b> Content-Security-Policy on the web app (built in at build time) and the API (Step 11)</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C17</td><td><b>V07</b> Tokens kept in memory, not <code>sessionStorage</code> (Step 11)</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C18</td><td><b>V08</b> Sign-out ends the Keycloak session (<code>signoutRedirect</code>, Step 11)</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C19</td><td><b>V09</b> Brute-force lockout and password policy (Step 11). MFA for PM and Auditor still planned</td><td class="c"><span class="st part">Partly — no MFA</span></td></tr>
+        <tr><td>C20</td><td><b>V14, V17</b> Rate limits on the public endpoint, per IP and in total; 64 KB body cap; honeypot field</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C21</td><td><b>V18</b> Five-field public DTO; the server sets source, status, severity and assignee; one fixed acknowledgement</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C22</td><td><b>V19</b> Bidirectional control characters rejected in title, description and affected asset, on the staff and public forms (<code>NoBidiControls</code>)</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C23</td><td><b>V14</b> Rate limit on every staff endpoint: 300 requests a minute per user (Step 11)</td><td class="c"><span class="st ok">In place</span></td></tr>
+        <tr><td>C24</td><td><b>V20</b> Separate database accounts: Keycloak has its own; the API may only read, add and update findings (pen-test stack, Step 11)</td><td class="c"><span class="st part">Partly — pen-test stack only</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="tbl vulns">
+    <table>
+      <caption>Vulnerabilities</caption>
+      <thead><tr><th>ID</th><th>Description</th><th>Threat</th><th>Status</th></tr></thead>
+      <tbody>
+        <tr id="V01"><td>V01</td><td>TA03 edits someone else's finding by changing the id</td><td><code>T-API-03</code></td><td class="c"><span class="st ok">Mitigated</span></td></tr>
+        <tr id="V02"><td>V02</td><td>TA03 sends extra JSON fields to change severity or assignee</td><td><code>T-API-04</code></td><td class="c"><span class="st ok">Mitigated</span></td></tr>
+        <tr id="V03"><td>V03</td><td>TA03 closes their own Critical finding as <code>AcceptedRisk</code></td><td><code>T-API-04</code></td><td class="c"><span class="st ok">Mitigated</span></td></tr>
+        <tr id="V04"><td>V04</td><td>TA04 edits a finding once it is assigned to the Auditor</td><td><code>T-API-16</code></td><td class="c"><span class="st ok">Mitigated</span></td></tr>
+        <tr id="V05"><td>V05</td><td>TA01 forges a token (<code>alg: none</code>, edited roles)</td><td><code>T-API-01</code></td><td class="c"><span class="st ok">Mitigated</span></td></tr>
+        <tr id="V06"><td>V06</td><td>TA02 / TA03 stores a script in finding text (stored XSS)</td><td><code>T-ER-02</code></td><td class="c"><span class="st part">Partly — no lint rule</span></td></tr>
+        <tr id="V07"><td>V07</td><td>A script on the page steals the token from <code>sessionStorage</code></td><td><code>T-SPA-01</code></td><td class="c"><span class="st ok">Mitigated</span></td></tr>
+        <tr id="V08"><td>V08</td><td>On a shared machine, the next person signs in without a password after "sign out"</td><td><code>T-API-14</code></td><td class="c"><span class="st ok">Mitigated</span></td></tr>
+        <tr id="V09"><td>V09</td><td>TA01 guesses passwords — no lockout, no MFA</td><td><code>T-IDP-06</code></td><td class="c"><span class="st part">Partly — no MFA</span></td></tr>
+        <tr id="V10"><td>V10</td><td>A database dump or backup reveals exploit details and emails</td><td><code>T-DB-05</code></td><td class="c"><span class="st ok">Mitigated</span></td></tr>
+        <tr id="V11"><td>V11</td><td>SQL injection through search filters</td><td><code>T-DB-01</code></td><td class="c"><span class="st ok">Mitigated</span></td></tr>
+        <tr id="V12"><td>V12</td><td>Reporter email leaked in API responses</td><td><code>T-API-09</code></td><td class="c"><span class="st ok">Mitigated</span></td></tr>
+        <tr id="V13"><td>V13</td><td>TA06 ships a vulnerable or malicious dependency</td><td><code>T-SC-01/04</code></td><td class="c"><span class="st ok">Mitigated</span></td></tr>
+        <tr id="V14"><td>V14</td><td>Huge requests or floods exhaust the API</td><td><code>T-API-10</code></td><td class="c"><span class="st part">Partly — no query timeout</span></td></tr>
+        <tr id="V15"><td>V15</td><td>TA01 connects to the database directly</td><td><code>T-DB-02</code></td><td class="c"><span class="st ok">Mitigated</span></td></tr>
+        <tr id="V16"><td>V16</td><td>A secret committed to git is found and abused (e.g. the token-signing key)</td><td><code>T-DB-03</code></td><td class="c"><span class="st ok">Mitigated</span></td></tr>
+        <tr id="V17"><td>V17</td><td>TA01 / TA02 floods the public form to fill the database or slow the API</td><td><code>T-ER-06</code></td><td class="c"><span class="st part">Partly — no queue, limits per instance</span></td></tr>
+        <tr id="V18"><td>V18</td><td>TA02 sends extra JSON fields to set severity, status or assignee</td><td><code>T-ER-07</code></td><td class="c"><span class="st ok">Mitigated</span></td></tr>
+        <tr id="V19"><td>V19</td><td>TA02 hides text direction tricks (<code>U+202E</code>) to make the Analyst misread a name</td><td><code>T-ER-10</code></td><td class="c"><span class="st ok">Mitigated</span></td></tr>
+        <tr id="V20"><td>V20</td><td>A leaked API database password also opens Keycloak's tables (one superuser for everything)</td><td><code>T-DB-04</code></td><td class="c"><span class="st part">Partly — fixed in the pen-test stack, not in dev</span></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+</div>
+
+<footer>
+  Not on this page: the threats for features that are not built yet (the app's
+  own audit log, attachments, scanner import, LLM features). They are analysed in
+  <code>01-threat-model.md</code> §5 and marked "not built" (⏸) in §10. Keycloak's
+  login and admin events (Step 11) already cover part of the audit threats.
+  Also only in §10: <code>T-AUD-07</code> (a stolen Auditor account reads every
+  finding — open until MFA).
+</footer>
+
+</main>
+</body>
+</html>
