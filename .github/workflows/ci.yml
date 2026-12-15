@@ -75,6 +75,12 @@ jobs:
 
       - name: Build
         run: pnpm run build
+        env:
+          # Public values (they ship in the bundle). vite.config.ts needs them
+          # at build time to write the Content-Security-Policy.
+          VITE_KEYCLOAK_AUTHORITY: http://localhost:8080/realms/vms
+          VITE_KEYCLOAK_CLIENT_ID: vms-frontend
+          VITE_API_URL: http://localhost:5148
 
   # ------------------------------------------------------------------ 9a
   sca:
