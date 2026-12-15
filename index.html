@@ -102,6 +102,20 @@
   .nb { color: var(--muted); font-style: italic; }
 
   footer { margin-top: 32px; color: var(--muted); font-size: 13px; }
+
+  .tabs { display: flex; gap: 4px; margin: 20px 0 0; border-bottom: 1px solid #d0d7de; }
+  .tabs button {
+    font: inherit; font-weight: 600; color: var(--muted); cursor: pointer;
+    padding: 8px 16px; background: none; border: 1px solid transparent;
+    border-bottom: 0; border-radius: 6px 6px 0 0; margin-bottom: -1px;
+  }
+  .tabs button:hover { color: var(--ink); background: #f6f8fa; }
+  .tabs button[aria-selected="true"] { color: var(--ink); background: #fff; border-color: #d0d7de; }
+  .tabs button:focus-visible { outline: 2px solid #0969da; outline-offset: 2px; }
+  .intro { color: var(--muted); margin: 20px 0 16px; }
+  .acr-tables { display: grid; gap: 28px; max-width: 1000px; }
+  .acr { --hd: #e1d5e7; --bd: #9673a6; }
+  .acr td:first-child { white-space: nowrap; }
 </style>
 </head>
 <body>
@@ -113,6 +127,12 @@
      Full analysis: <code>01-threat-model.md</code> (threat IDs like <code>T-API-03</code> refer to it).</p>
 </header>
 
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button type="button" role="tab" id="tab-model" aria-controls="panel-model" aria-selected="true">Threat model</button>
+  <button type="button" role="tab" id="tab-acronyms" aria-controls="panel-acronyms" aria-selected="false" tabindex="-1">Acronyms</button>
+</nav>
+
+<section id="panel-model" class="panel" role="tabpanel" aria-labelledby="tab-model">
 <div class="canvas">
 <svg viewBox="0 0 1200 720" role="img" aria-labelledby="dfd-title">
   <title id="dfd-title">Data flow diagram of the VMS with trust boundaries, numbered flows and vulnerability markers</title>
@@ -391,7 +411,78 @@
   Also only in §10: <code>T-AUD-07</code> (a stolen Auditor account reads every
   finding — open until MFA).
 </footer>
+</section>
+
+<section id="panel-acronyms" class="panel" role="tabpanel" aria-labelledby="tab-acronyms" hidden>
+<p class="intro">The security and cryptography abbreviations used in the threat model and the hand-in.</p>
+<div class="acr-tables">
+  <div class="tbl acr">
+    <table>
+      <caption>Acronyms</caption>
+      <thead><tr><th>Acronym</th><th>Stands for</th><th>What it means here</th></tr></thead>
+      <tbody>
+        <tr><td>AES</td><td>Advanced Encryption Standard</td><td>The cipher that encrypts finding descriptions and reporter emails. AES-128 and AES-256 are its key sizes, in bits</td></tr>
+        <tr><td>CSP</td><td>Content Security Policy</td><td>A header that tells the browser which scripts and connections a page may use</td></tr>
+        <tr><td>DAST</td><td>Dynamic Application Security Testing</td><td>Attacking the running app to find bugs (we use ZAP)</td></tr>
+        <tr><td>ECC</td><td>Elliptic Curve Cryptography</td><td>A family of public-key algorithms; X25519 is one of them</td></tr>
+        <tr><td>FIPS</td><td>Federal Information Processing Standards</td><td>US government standards published by NIST, e.g. FIPS 197 (AES)</td></tr>
+        <tr><td>GCM</td><td>Galois/Counter Mode</td><td>The AES mode we use. It encrypts and also detects tampering</td></tr>
+        <tr><td>HS256</td><td>HMAC (Hash-based Message Authentication Code) with SHA-256</td><td>A token signature using one shared secret. Our API refuses it</td></tr>
+        <tr><td>ML-DSA</td><td>Module-Lattice-Based Digital Signature Algorithm</td><td>A post-quantum signature algorithm (FIPS 204)</td></tr>
+        <tr><td>ML-KEM</td><td>Module-Lattice-Based Key-Encapsulation Mechanism</td><td>A post-quantum way to agree on a secret key (FIPS 203)</td></tr>
+        <tr><td>NIST</td><td>National Institute of Standards and Technology</td><td>The US body that publishes cryptography standards</td></tr>
+        <tr><td>NSA</td><td>National Security Agency</td><td></td></tr>
+        <tr><td>OIDC</td><td>OpenID Connect</td><td>The login standard between our app and Keycloak</td></tr>
+        <tr><td>OWASP</td><td>Open Worldwide Application Security Project</td><td>The non-profit behind ZAP</td></tr>
+        <tr><td>PKCE</td><td>Proof Key for Code Exchange</td><td>Ties the login code to a secret only our app knows, so a stolen code is useless</td></tr>
+        <tr><td>RFC</td><td>Request for Comments</td><td>The name for internet standards documents, e.g. RFC 7636 (PKCE)</td></tr>
+        <tr><td>RS256</td><td>RSA Signature with SHA-256</td><td>How Keycloak signs login tokens. The only algorithm our API accepts</td></tr>
+        <tr><td>RSA</td><td>Rivest–Shamir–Adleman</td><td>A public-key algorithm, named after its inventors. RSA-2048 and RSA-3072 are key sizes</td></tr>
+        <tr><td>SAST</td><td>Static Application Security Testing</td><td>Reading the source code to find security bugs (we use CodeQL)</td></tr>
+        <tr><td>SCA</td><td>Software Composition Analysis</td><td>Checking our dependencies for known vulnerabilities (we use Trivy and Dependabot)</td></tr>
+        <tr><td>SDLC</td><td>Software Development Life Cycle</td><td>Every stage of building software, from planning to release</td></tr>
+        <tr><td>SHA-256</td><td>Secure Hash Algorithm, 256-bit</td><td>A hash function: turns any data into a fixed 256-bit fingerprint</td></tr>
+        <tr><td>SLA</td><td>Service Level Agreement</td><td>Here: the due date by which a finding must be fixed</td></tr>
+        <tr><td>SP</td><td>Special Publication</td><td>A NIST document series, e.g. SP 800-38D (GCM)</td></tr>
+        <tr><td>STRIDE</td><td>Spoofing, Tampering, Repudiation, Information disclosure, Denial of service, Elevation of privilege</td><td>The six questions we used to find threats</td></tr>
+        <tr><td>TLS</td><td>Transport Layer Security</td><td>The encryption behind HTTPS</td></tr>
+        <tr><td>X25519</td><td>— (the name of an elliptic curve)</td><td>A key-exchange method used in HTTPS today; not quantum-safe</td></tr>
+        <tr><td>ZAP</td><td>Zed Attack Proxy</td><td>The DAST tool from OWASP</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+</section>
+
 
 </main>
+<script>
+  // Two tabs. "#acronyms" in the address opens the second one, so it can be
+  // linked to. Any other hash (the V01... markers) opens the threat model.
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  function show(id) {
+    for (const t of tabs) {
+      const on = t.id === id;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    }
+  }
+  const fromHash = () => show(location.hash === '#acronyms' ? 'tab-acronyms' : 'tab-model');
+  for (const t of tabs) {
+    t.addEventListener('click', () => {
+      show(t.id);
+      history.replaceState(null, '', t.id === 'tab-acronyms' ? '#acronyms' : location.pathname);
+    });
+    t.addEventListener('keydown', e => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      const next = tabs[(tabs.indexOf(t) + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      next.click(); next.focus();
+    });
+  }
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+</script>
+
 </body>
 </html>
