@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Vms.Domain.Entities;
 using Vms.Domain.Enums;
 using Vms.Domain.Interfaces;
+using Vms.Domain.Models;
 using Vms.Infrastructure.Context;
 
 namespace Vms.Infrastructure.Repositories;
@@ -54,4 +55,24 @@ public class FindingRepository(VmsDbContext db) : IFindingRepository
 
     public Task SaveChangesAsync(CancellationToken ct = default) =>
         db.SaveChangesAsync(ct);
+
+    public async Task<IReadOnlyList<FindingTally>> TallyAsync(
+        DateTimeOffset now, CancellationToken ct = default)
+    {
+        // One GROUP BY in the database: at most 5 statuses x 4 severities x 3
+        // due-date states = 60 rows back, however many findings there are. The
+        // rows are never loaded, so nothing encrypted is ever decrypted for this.
+        return await db.Findings.AsNoTracking()
+            .GroupBy(f => new
+            {
+                f.Status,
+                f.Severity,
+                HasDueDate = f.DueDate != null,
+                PastDueDate = f.DueDate != null && f.DueDate < now,
+            })
+            .Select(g => new FindingTally(
+                g.Key.Status, g.Key.Severity, g.Key.HasDueDate, g.Key.PastDueDate, g.Count()))
+            .ToListAsync(ct);
+    }
+
 }

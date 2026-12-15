@@ -178,6 +178,7 @@ app.MapGet("/api/admin/ping", () => Results.Ok(new { pong = true }))
 
 app.MapFindingsApi();
 app.MapPublicReportsApi();
+app.MapDashboardApi();
 
 
 app.Run();

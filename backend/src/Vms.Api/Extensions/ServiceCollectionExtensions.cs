@@ -35,6 +35,9 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IFindingRepository, FindingRepository>();
         services.AddScoped<IFindingService, FindingService>();
         services.AddScoped<IPublicReportService, PublicReportService>();
+        services.AddScoped<IDashboardService, DashboardService>();
+        // "Now" comes from here, not DateTimeOffset.UtcNow scattered around.
+        services.AddSingleton(TimeProvider.System);
 
         return services;
     }

@@ -1,5 +1,6 @@
 using Vms.Domain.Entities;
 using Vms.Domain.Enums;
+using Vms.Domain.Models;
 
 namespace Vms.Domain.Interfaces;
 
@@ -16,4 +17,12 @@ public interface IFindingRepository
         int page, int pageSize, CancellationToken ct = default);
     Task AddAsync(Finding finding, CancellationToken ct = default);
     Task SaveChangesAsync(CancellationToken ct = default);
+
+    /// <summary>
+    /// Counts grouped by status, severity and due-date state (FR-RPT-01/04).
+    /// `now` is passed in, not read here, so "past due" has one definition per
+    /// request and tests can fix the clock.
+    /// </summary>
+    Task<IReadOnlyList<FindingTally>> TallyAsync(DateTimeOffset now, CancellationToken ct = default);
+
 }
