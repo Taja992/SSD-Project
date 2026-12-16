@@ -21,7 +21,7 @@ RUN dotnet publish src/Vms.Api/Vms.Api.csproj --configuration Release --output /
 # =====================================================================
 # Runtime stage
 # =====================================================================
-FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:aac50ceef10391e78a899e3d2ccd00bbafa2dcb56ccf4586cbccf00edb84fc21 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:70aed2775011f119f2f2cca25a498b252db7bd67e6a683fd2b76ac729c21e784 AS runtime
 WORKDIR /app
 COPY --from=build /app .
 
